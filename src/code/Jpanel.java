@@ -226,4 +226,7 @@ int count = 0;
     public void mouseExited(MouseEvent e) {
 
     }
+
+    public void cleanup() {
+    }
 }

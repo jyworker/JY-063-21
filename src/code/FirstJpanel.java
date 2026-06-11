@@ -195,4 +195,16 @@ public class FirstJpanel extends Jpanel {
             musicSwitch = false;
         }
     }
+
+    public void cleanup() {
+        if (enterGameSound != null) {
+            enterGameSound.stop();
+        }
+        if (backgroundSound != null) {
+            backgroundSound.stop();
+        }
+        if (jpanel != null) {
+            jpanel.cleanup();
+        }
+    }
 }

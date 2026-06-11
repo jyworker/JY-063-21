@@ -1,18 +1,28 @@
 package code;
 
 import java.io.*;
+import java.io.UnsupportedEncodingException;
+import java.net.URLDecoder;
 import java.util.Arrays;
 
 public class Table {
     /**图片路径*/
     public static String path = System.getProperty("user.dir") + File.separator + "src" + File.separator + "resource" + File.separator;
 
-    private static final String TABLEFILE = path + "TABLEFILE.txt";       //排行榜文件
+    private static final String TABLEFILE;
+
+    static {
+        try {
+            TABLEFILE = URLDecoder.decode(path + "TABLEFILE.txt", "UTF-8");
+        } catch (UnsupportedEncodingException e) {
+            throw new RuntimeException(e);
+        }
+    }
     private static int scores[] = new int[3];       //只记录前三名
 
     //读取排行榜数据
     public static void readDate(){
-        File f = new File(java.net.URLDecoder.decode(TABLEFILE));       //创建排行榜文件
+        File f = new File(TABLEFILE);       //创建排行榜文件
 
         //若文件不存在，创建新文件
         if(!f.exists()){
@@ -80,7 +90,7 @@ public class Table {
         OutputStreamWriter osw = null;
         BufferedWriter bw = null;
         try{
-            fos = new FileOutputStream(java.net.URLDecoder.decode(TABLEFILE));      //文件字节输出流
+            fos = new FileOutputStream(TABLEFILE);      //文件字节输出流
             osw = new OutputStreamWriter(fos);      //字节流转字符流
             bw = new BufferedWriter(osw);       //缓冲字符流
             bw.write(value);        //写入拼接后的字符串

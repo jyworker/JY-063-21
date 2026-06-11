@@ -9,7 +9,8 @@ import java.io.UnsupportedEncodingException;
 public class MusicPlayer implements Runnable {
     File file;
     Thread thread;
-    boolean loopStart;      //是否循环播放
+    boolean loopStart;
+    volatile boolean running = true;
     /**图片路径*/
     String path = System.getProperty("user.dir") + File.separator + "src" + File.separator + "resource" + File.separator;
 
@@ -27,28 +28,26 @@ public class MusicPlayer implements Runnable {
 
     //播放音乐
     public void run() {
-        byte[] auBuffer = new byte[1024 * 128];       //创建128K缓冲区
-        do {
-            AudioInputStream audioInputStream = null;       //创建音频输入流对象
-            SourceDataLine auline = null;       //混频器源数据行
+        byte[] auBuffer = new byte[1024 * 128];
+        while (running && loopStart) {
+            AudioInputStream audioInputStream = null;
+            SourceDataLine auline = null;
 
             try {
-                audioInputStream = AudioSystem.getAudioInputStream(file);       //从音乐文件中获取音频输入流
-                AudioFormat format = audioInputStream.getFormat();      //获取音频格式
-                DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);        //按照源数据行类型和指定音频格式创建数据行对象
-                auline = (SourceDataLine) AudioSystem.getLine(info);     //利用音频系统类获得与指定Line.Info对象中的描述匹配的行对象
-                auline.open(format);        //按照指定格式打开源数据行
-                auline.start();     //源数据行开启读写活动
+                audioInputStream = AudioSystem.getAudioInputStream(file);
+                AudioFormat format = audioInputStream.getFormat();
+                DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);
+                auline = (SourceDataLine) AudioSystem.getLine(info);
+                auline.open(format);
+                auline.start();
 
-                int byteCount = 0;      //记录音频输入流读出的字节数
+                int byteCount = 0;
 
-                //如果还有读取的数值
-                while (byteCount != -1) {
-                    byteCount = audioInputStream.read(auBuffer, 0, auBuffer.length);      //从音频数据流中读出128K的数据
+                while (running && byteCount != -1) {
+                    byteCount = audioInputStream.read(auBuffer, 0, auBuffer.length);
 
-                    //如果读出有效数据
                     if (byteCount >= 0) {
-                        auline.write(auBuffer, 0, byteCount);     //将有效数据写入数据行中
+                        auline.write(auBuffer, 0, byteCount);
                     }
                 }
             } catch (IOException e) {
@@ -58,10 +57,24 @@ public class MusicPlayer implements Runnable {
             } catch (LineUnavailableException e) {
                 e.printStackTrace();
             } finally {
-                auline.drain();     //清空数据行
-                auline.close();     //关闭数据行
+                if (auline != null) {
+                    try {
+                        auline.drain();
+                    } catch (Exception e) {
+                    }
+                    try {
+                        auline.close();
+                    } catch (Exception e) {
+                    }
+                }
+                if (audioInputStream != null) {
+                    try {
+                        audioInputStream.close();
+                    } catch (IOException e) {
+                    }
+                }
             }
-        } while (loopStart);      //是否循环播放
+        }
     }
 
     //播放线程
@@ -71,6 +84,18 @@ public class MusicPlayer implements Runnable {
     }
 
     public void stop() {
-        thread.stop();
+        running = false;
+        if (thread != null) {
+            thread.interrupt();
+            try {
+                thread.join(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    public boolean isPlaying() {
+        return thread != null && thread.isAlive() && running;
     }
 }
